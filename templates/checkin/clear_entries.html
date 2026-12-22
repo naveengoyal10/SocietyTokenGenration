@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card border-danger">
+      <div class="card-body p-4 text-center">
+        <h3 class="text-danger">Clear All Check-In Entries?</h3>
+        <p class="mb-2">This will delete <strong>{{ entry_count }}</strong> recorded check-in entry(ies).</p>
+        <p class="text-muted">Families and tickets will remain valid and can be checked in again.</p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Yes, Delete All Entries</button>
+          <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

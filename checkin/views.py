@@ -1,8 +1,10 @@
 import json, uuid
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from tickets.models import Ticket
 from .models import CheckIn
@@ -52,3 +54,17 @@ def checkin_ticket(request):
             'family': ticket.family.family_name, 'flat': ticket.family.flat_number, 'members': ticket.family.number_of_members})
     except (Ticket.DoesNotExist, ValueError, TypeError, json.JSONDecodeError, KeyError):
         return JsonResponse({'ok': False, 'message': 'INVALID TICKET'}, status=404)
+
+
+@login_required
+def clear_entries(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    if request.method == 'POST':
+        with transaction.atomic():
+            count = CheckIn.objects.count()
+            CheckIn.objects.all().delete()
+        messages.success(request, f'Deleted {count} check-in entry(ies).')
+        return redirect('dashboard')
+    count = CheckIn.objects.count()
+    return render(request, 'checkin/clear_entries.html', {'entry_count': count})
