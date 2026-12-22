@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from families.models import Family
 from .models import Ticket
-from .services import generate_ticket
+from .services import build_ticket_png, generate_ticket
 
 
 @login_required
@@ -33,18 +33,19 @@ def generate_all(request):
 @login_required
 def download_ticket(request, pk):
     ticket = get_object_or_404(Ticket.objects.select_related('family'), pk=pk)
-    if not ticket.ticket_image:
-        raise Http404('Ticket image unavailable')
-    return FileResponse(ticket.ticket_image.open('rb'), as_attachment=True, filename=f'{ticket.token_number}.png')
+    base_url = request.build_absolute_uri('/')[:-1]
+    png = build_ticket_png(ticket, base_url)
+    return FileResponse(io.BytesIO(png), as_attachment=True, filename=f'{ticket.token_number}.png')
 
 
 @login_required
 def download_all(request):
     buffer = io.BytesIO()
+    base_url = request.build_absolute_uri('/')[:-1]
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
-        for ticket in Ticket.objects.select_related('family').exclude(ticket_image=''):
-            ticket.ticket_image.open('rb')
-            zf.writestr(f'{ticket.token_number}-{ticket.family.flat_number}.png', ticket.ticket_image.read())
+        for ticket in Ticket.objects.select_related('family').all():
+            png = build_ticket_png(ticket, base_url)
+            zf.writestr(f'{ticket.token_number}-{ticket.family.flat_number}.png', png)
     buffer.seek(0)
     return FileResponse(buffer, as_attachment=True, filename='christmas-party-tickets.zip')
 

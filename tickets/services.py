@@ -12,18 +12,9 @@ def next_token():
     return f'XMAS-{last + 1:03d}'
 
 
-@transaction.atomic
-def generate_ticket(family, base_url=''):
-    if family.payment_status != 'Paid':
-        return None
-    existing = getattr(family, 'ticket', None)
-    if existing:
-        return existing
-    ticket = Ticket.objects.create(family=family, token_number=next_token())
+def build_ticket_png(ticket, base_url=''):
     url = f'{base_url}/ticket/{ticket.secure_public_id}/' if base_url else f'/ticket/{ticket.secure_public_id}/'
     qr = qrcode.make(url)
-    qr_bytes = io.BytesIO(); qr.save(qr_bytes, format='PNG')
-    ticket.qr_code.save(f'{ticket.token_number}-qr.png', ContentFile(qr_bytes.getvalue()), save=False)
 
     canvas = Image.new('RGB', (900, 600), '#12372A')
     draw = ImageDraw.Draw(canvas)
@@ -38,6 +29,7 @@ def generate_ticket(family, base_url=''):
     draw.text((450, 70), 'CHRISTMAS PARTY 2026', fill=gold, anchor='ma', font=title_font)
     draw.text((450, 125), 'Aros R13 - Life Republic, Pune', fill=white, anchor='ma', font=small)
     draw.text((60, 220), f'Token: {ticket.token_number}', fill=white, font=font)
+    family = ticket.family
     draw.text((60, 270), f'Flat: {family.flat_number}', fill=white, font=font)
     draw.text((60, 320), f'Family: {family.family_name}', fill=white, font=font)
     draw.text((60, 370), f'Members: {family.number_of_members}', fill=white, font=font)
@@ -46,5 +38,15 @@ def generate_ticket(family, base_url=''):
     canvas.paste(qr_resized, (620, 300))
     draw.text((730, 535), 'SCAN TO ENTER', fill=white, anchor='ma', font=small)
     png = io.BytesIO(); canvas.save(png, format='PNG')
-    ticket.ticket_image.save(f'{ticket.token_number}.png', ContentFile(png.getvalue()), save=True)
+    return png.getvalue()
+
+
+@transaction.atomic
+def generate_ticket(family, base_url=''):
+    if family.payment_status != 'Paid':
+        return None
+    existing = getattr(family, 'ticket', None)
+    if existing:
+        return existing
+    ticket = Ticket.objects.create(family=family, token_number=next_token())
     return ticket
