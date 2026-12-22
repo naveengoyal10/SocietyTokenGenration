@@ -37,6 +37,15 @@ vercel_url = env('VERCEL_URL', default='')
 if vercel_url:
     ALLOWED_HOSTS.append(vercel_url)
 
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=['http://127.0.0.1:8000', 'http://localhost:8000'])
+if vercel_url:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{vercel_url}')
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=True)
+
 # Application definition
 
 INSTALLED_APPS = [
