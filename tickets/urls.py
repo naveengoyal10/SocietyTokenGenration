@@ -8,4 +8,5 @@ urlpatterns = [
     path('<int:pk>/download/', views.download_ticket, name='download_ticket'),
     path('<int:pk>/whatsapp/', views.send_ticket_whatsapp, name='send_ticket_whatsapp'),
     path('secure/<uuid:public_id>/', views.public_ticket, name='public_ticket_legacy'),
+    path('<uuid:public_id>/qr.png', views.public_ticket_qr, name='public_ticket_qr'),
 ]

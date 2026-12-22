@@ -2,9 +2,10 @@ import io
 import re
 import urllib.parse
 import zipfile
+import qrcode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from families.models import Family
@@ -50,6 +51,15 @@ def download_all(request):
     return FileResponse(buffer, as_attachment=True, filename='christmas-party-tickets.zip')
 
 
+def public_ticket_qr(request, public_id):
+    ticket = get_object_or_404(Ticket, secure_public_id=public_id)
+    public_url = request.build_absolute_uri(f'/ticket/{ticket.secure_public_id}/')
+    qr = qrcode.make(public_url)
+    buffer = io.BytesIO()
+    qr.save(buffer, format='PNG')
+    return HttpResponse(buffer.getvalue(), content_type='image/png')
+
+
 def public_ticket(request, public_id):
     ticket = get_object_or_404(Ticket.objects.select_related('family'), secure_public_id=public_id)
     checked_in = ticket.checkins.exists()
@@ -92,3 +102,14 @@ def send_ticket_whatsapp(request, pk):
     wa_url = 'https://api.whatsapp.com/send?phone=' + urllib.parse.quote(digits)
     wa_url += '&text=' + urllib.parse.quote(message)
     return redirect(wa_url)
+
+
+def qr_ticket(request, public_id):
+    ticket = get_object_or_404(Ticket.objects.select_related('family'), secure_public_id=public_id)
+    public_path = f'/ticket/{ticket.secure_public_id}/'
+    public_url = request.build_absolute_uri(public_path)
+    qr = qrcode.make(public_url)
+    buffer = io.BytesIO()
+    qr.save(buffer, format='PNG')
+    buffer.seek(0)
+    return FileResponse(buffer, content_type='image/png')
