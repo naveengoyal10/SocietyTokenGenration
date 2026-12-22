@@ -21,18 +21,25 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.http import JsonResponse
 from django.db import connection
+from django.template.loader import render_to_string
 from tickets.views import public_ticket
 
 def root(request):
     return redirect('dashboard' if request.user.is_authenticated else 'login')
 
 def health(request):
-    result = {'django': 'ok', 'database': 'not_configured'}
+    result = {'django': 'ok', 'database': 'not_configured', 'login_template': 'not_tested'}
     try:
         connection.ensure_connection()
         result['database'] = 'ok'
     except Exception:
         result['database'] = 'error'
+    try:
+        render_to_string('accounts/login.html', {'form': None})
+        result['login_template'] = 'ok'
+    except Exception as exc:
+        result['login_template'] = 'error'
+        result['template_error'] = str(exc).split('\n', 1)[0]
     return JsonResponse(result)
 
 
