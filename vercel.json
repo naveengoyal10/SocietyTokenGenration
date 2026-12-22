@@ -1,1 +1,1 @@
-{"buildCommand":"python manage.py collectstatic --noinput","rewrites":[{"source":"/(.*)","destination":"/api/index.py"}]}
+{"buildCommand":"python manage.py collectstatic --noinput","builds":[{"src":"config/wsgi.py","use":"@vercel/python"}],"routes":[{"src":"/(.*)","dest":"config/wsgi.py"}]}
