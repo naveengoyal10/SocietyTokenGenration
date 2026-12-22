@@ -53,7 +53,7 @@ def family_delete(request, pk):
 
 @login_required
 def excel_upload(request):
-    preview = request.session.pop('excel_preview', None)
+    preview = request.session.get('excel_preview')
     if request.method == 'POST' and 'preview' in request.POST:
         upload = request.FILES.get('excel_file')
         if not upload or not upload.name.lower().endswith('.xlsx'):
@@ -107,6 +107,9 @@ def excel_upload(request):
             messages.error(request, str(exc))
     if request.method == 'POST' and 'import' in request.POST:
         records = request.session.pop('excel_preview', [])
+        if not records:
+            messages.error(request, 'No Excel preview is available. Upload and preview the file again.')
+            return redirect('excel_upload')
         created = updated = tickets_generated = 0
         base_url = request.build_absolute_uri('/')[:-1]
         with transaction.atomic():
