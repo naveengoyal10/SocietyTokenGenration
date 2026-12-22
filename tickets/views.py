@@ -62,11 +62,17 @@ def send_ticket_whatsapp(request, pk):
     ticket = get_object_or_404(Ticket.objects.select_related('family'), pk=pk)
     family = ticket.family
 
-    digits = re.sub(r'\D', '', family.contact_number)
+    digits = re.sub(r'\D', '', str(family.contact_number or ''))
     if digits.startswith('00'):
         digits = digits[2:] 
-    if len(digits) == 10:
+    if digits.startswith('0') and len(digits) == 11:
+        digits = '91' + digits[1:] 
+    elif len(digits) == 10:
         digits = '91' + digits
+
+    if len(digits) < 10:
+        messages.error(request, f'WhatsApp could not be opened: {family.family_name} has no valid contact number.')
+        return redirect('ticket_list')
 
     public_path = reverse('public_ticket', kwargs={'public_id': ticket.secure_public_id})
     public_url = request.build_absolute_uri(public_path)
@@ -83,6 +89,6 @@ def send_ticket_whatsapp(request, pk):
         'Please present this QR ticket at the entry.'
     )
 
-    wa_url = 'https://wa.me/' + digits if digits else 'https://wa.me/'
-    wa_url += '?text=' + urllib.parse.quote(message)
+    wa_url = 'https://api.whatsapp.com/send?phone=' + urllib.parse.quote(digits)
+    wa_url += '&text=' + urllib.parse.quote(message)
     return redirect(wa_url)

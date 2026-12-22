@@ -21,17 +21,7 @@
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'download_ticket' t.pk %}">Download PNG</a>
           <a class="btn btn-sm btn-outline-dark" target="_blank" href="/ticket/{{ t.secure_public_id }}/">View Ticket</a>
-          <a class="btn btn-sm btn-success whatsapp-send" target="_blank" rel="noopener" href="{% url 'send_ticket_whatsapp' t.pk %}">Send to Family WhatsApp</a>
-          {% if t.ticket_image %}
-          <button type="button" class="btn btn-sm btn-outline-success share-ticket-btn"
-                  data-image="{{ t.ticket_image.url }}"
-                  data-token="{{ t.token_number }}"
-                  data-family="{{ t.family.family_name }}"
-                  data-flat="{{ t.family.flat_number }}"
-                  data-members="{{ t.family.number_of_members }}">
-            Share QR Ticket
-          </button>
-          {% endif %}
+          <a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="{% url 'send_ticket_whatsapp' t.pk %}">Send to Family WhatsApp</a>
         </div>
       </div>
     </div>
@@ -40,30 +30,4 @@
   <div class="col-12"><div class="alert alert-info">No tickets generated yet.</div></div>
   {% endfor %}
 </div>
-{% endblock %}
-{% block scripts %}
-<script>
-document.querySelectorAll('.share-ticket-btn').forEach(button => {
-  button.addEventListener('click', async () => {
-    const whatsappLink = button.closest('.card').querySelector('.whatsapp-send')?.href;
-    if (!navigator.share || !window.File) {
-      if (whatsappLink) window.open(whatsappLink, '_blank', 'noopener');
-      return;
-    }
-    try {
-      const response = await fetch(button.dataset.image);
-      const blob = await response.blob();
-      const file = new File([blob], `${button.dataset.token}.png`, {type: blob.type || 'image/png'});
-      const shareText = `CHRISTMAS PARTY 2026\nToken: ${button.dataset.token}\nFlat: ${button.dataset.flat}\nFamily: ${button.dataset.family}\nMembers: ${button.dataset.members}\nPayment: PAID`;
-      if (navigator.canShare && navigator.canShare({files: [file]})) {
-        await navigator.share({title: `Ticket ${button.dataset.token}`, text: shareText, files: [file]});
-      } else if (whatsappLink) {
-        window.open(whatsappLink, '_blank', 'noopener');
-      }
-    } catch (error) {
-      if (error.name !== 'AbortError') alert('Ticket sharing is not available in this browser. Use “Send to Family WhatsApp”.');
-    }
-  });
-});
-</script>
 {% endblock %}
