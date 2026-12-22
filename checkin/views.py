@@ -7,6 +7,8 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from tickets.models import Ticket
+from families.models import Family
+from payments.models import Payment
 from .models import CheckIn
 
 
@@ -54,6 +56,31 @@ def checkin_ticket(request):
             'family': ticket.family.family_name, 'flat': ticket.family.flat_number, 'members': ticket.family.number_of_members})
     except (Ticket.DoesNotExist, ValueError, TypeError, json.JSONDecodeError, KeyError):
         return JsonResponse({'ok': False, 'message': 'INVALID TICKET'}, status=404)
+
+
+@login_required
+def delete_all_data(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+
+    counts = {
+        'checkins': CheckIn.objects.count(),
+        'tickets': Ticket.objects.count(),
+        'payments': Payment.objects.count(),
+        'families': Family.objects.count(),
+    }
+    if request.method == 'POST':
+        if request.POST.get('confirmation', '').strip().upper() != 'DELETE':
+            messages.error(request, 'Type DELETE to confirm complete data deletion.')
+            return redirect('delete_all_data')
+        with transaction.atomic():
+            Payment.objects.all().delete()
+            CheckIn.objects.all().delete()
+            Ticket.objects.all().delete()
+            Family.objects.all().delete()
+        messages.success(request, 'All party data has been deleted. Admin accounts were preserved.')
+        return redirect('dashboard')
+    return render(request, 'checkin/delete_all_data.html', {'counts': counts})
 
 
 @login_required

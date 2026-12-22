@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-danger shadow-sm">
+      <div class="card-body p-4 text-center">
+        <h3 class="text-danger">Delete Complete Party Data?</h3>
+        <p>This permanently deletes all families, payments, tickets, QR records, and check-in entries.</p>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3"><div class="stat-card p-2"><span>Families</span><h3>{{ counts.families }}</h3></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card p-2"><span>Payments</span><h3>{{ counts.payments }}</h3></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card p-2"><span>Tickets</span><h3>{{ counts.tickets }}</h3></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card p-2"><span>Check-ins</span><h3>{{ counts.checkins }}</h3></div></div>
+        </div>
+        <p class="text-muted">Committee and administrator accounts will be preserved.</p>
+        <form method="post">
+          {% csrf_token %}
+          <label class="form-label fw-bold">Type DELETE to confirm</label>
+          <input type="text" name="confirmation" class="form-control text-center mb-3" autocomplete="off" required>
+          <button type="submit" class="btn btn-danger">Delete All Party Data</button>
+          <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
