@@ -16,11 +16,17 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.shortcuts import redirect
 from django.conf import settings
 from django.conf.urls.static import static
 from tickets.views import public_ticket
 
+def root(request):
+    return redirect('dashboard' if request.user.is_authenticated else 'login')
+
+
 urlpatterns = [
+    path('', root, name='root'),
     path('django-admin/', admin.site.urls),
     path('', include('accounts.urls')),
     path('ticket/<uuid:public_id>/', public_ticket, name='public_ticket'),
