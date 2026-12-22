@@ -18,6 +18,7 @@ def dashboard(request):
         'total_families': Family.objects.count(), 'total_persons': total_members,
         'paid_families': paid.count(), 'pending_families': pending.count(),
         'ticket_count': Ticket.objects.count(), 'checked_families': len(set(checked_in_ids)),
+        'checked_persons': checked_members,
         'remaining_persons': max(total_members - checked_members, 0),
     }
     return render(request, 'reports/dashboard.html', context)
