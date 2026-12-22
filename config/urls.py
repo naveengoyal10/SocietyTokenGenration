@@ -45,6 +45,7 @@ def health(request):
 
 urlpatterns = [
     path('', root, name='root'),
+    path('api/index.py', root, name='api_alias'),
     path('django-admin/', admin.site.urls),
     path('', include('accounts.urls')),
     path('ticket/<uuid:public_id>/', public_ticket, name='public_ticket'),
