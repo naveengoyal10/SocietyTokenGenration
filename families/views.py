@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from openpyxl import load_workbook
+from tickets.services import generate_ticket
 
 from .forms import FamilyForm
 from .models import Family
@@ -64,8 +65,19 @@ def excel_upload(request):
             rows = list(ws.iter_rows(values_only=True))
             if not rows:
                 raise ValueError('The workbook is empty.')
-            headers = [str(v).strip().lower().replace(' ', '_') if v else '' for v in rows[0]]
-            required = {'flat_number', 'family_name', 'contact_number', 'members', 'amount', 'payment_status'}
+            headers = []
+            aliases = {
+                'flat': 'flat_number', 'flats': 'flat_number', 'flat_no': 'flat_number', 'flat_number': 'flat_number',
+                'family': 'family_name', 'family_name': 'family_name', 'name': 'family_name',
+                'contact': 'contact_number', 'contact_no': 'contact_number', 'contact_number': 'contact_number', 'mobile': 'contact_number', 'phone': 'contact_number',
+                'members': 'number_of_members', 'member': 'number_of_members', 'number_of_members': 'number_of_members',
+                'amount': 'amount', 'paid_amount': 'amount',
+                'payment_status': 'payment_status', 'status': 'payment_status', 'payment': 'payment_status',
+            }
+            for value in rows[0]:
+                normalized = str(value or '').strip().lower().replace(' ', '_').replace('-', '_').replace('.', '')
+                headers.append(aliases.get(normalized, normalized))
+            required = {'flat_number', 'family_name', 'contact_number', 'number_of_members', 'amount', 'payment_status'}
             if not required.issubset(set(headers)):
                 raise ValueError('Missing required columns: Flat Number, Family Name, Contact Number, Members, Amount, Payment Status')
             seen = set()
@@ -83,7 +95,7 @@ def excel_upload(request):
                     'flat_number': flat,
                     'family_name': str(data.get('family_name') or '').strip(),
                     'contact_number': str(data.get('contact_number') or '').strip(),
-                    'number_of_members': data.get('members') or 1,
+                    'number_of_members': data.get('number_of_members') or data.get('members') or 1,
                     'amount': data.get('amount') or 0,
                     'payment_status': 'Paid' if str(data.get('payment_status')).strip().lower() == 'paid' else 'Pending',
                     'duplicate': duplicate
@@ -95,13 +107,17 @@ def excel_upload(request):
             messages.error(request, str(exc))
     if request.method == 'POST' and 'import' in request.POST:
         records = request.session.pop('excel_preview', [])
-        created = updated = 0
+        created = updated = tickets_generated = 0
+        base_url = request.build_absolute_uri('/')[:-1]
         with transaction.atomic():
             for data in records:
                 data = {k: v for k, v in data.items() if k != 'duplicate'}
                 obj, was_created = Family.objects.update_or_create(flat_number=data['flat_number'], defaults=data)
                 created += int(was_created)
                 updated += int(not was_created)
-        messages.success(request, f'Import complete: {created} created, {updated} updated.')
+                if obj.payment_status == 'Paid':
+                    if generate_ticket(obj, base_url):
+                        tickets_generated += 1
+        messages.success(request, f'Import complete: {created} created, {updated} updated, {tickets_generated} ticket(s) generated.')
         return redirect('family_list')
     return render(request, 'families/upload.html', {'preview': preview})
