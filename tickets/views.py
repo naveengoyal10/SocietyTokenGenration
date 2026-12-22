@@ -74,7 +74,7 @@ def send_ticket_whatsapp(request, pk):
         messages.error(request, f'WhatsApp could not be opened: {family.family_name} has no valid contact number.')
         return redirect('ticket_list')
 
-    public_path = reverse('public_ticket', kwargs={'public_id': ticket.secure_public_id})
+    public_path = f'/ticket/{ticket.secure_public_id}/'
     public_url = request.build_absolute_uri(public_path)
     message = (
         '🎄 CHRISTMAS PARTY 2026\n'

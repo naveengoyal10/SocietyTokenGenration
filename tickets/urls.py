@@ -7,5 +7,5 @@ urlpatterns = [
     path('download/all/', views.download_all, name='download_all'),
     path('<int:pk>/download/', views.download_ticket, name='download_ticket'),
     path('<int:pk>/whatsapp/', views.send_ticket_whatsapp, name='send_ticket_whatsapp'),
-    path('secure/<uuid:public_id>/', views.public_ticket, name='public_ticket'),
+    path('secure/<uuid:public_id>/', views.public_ticket, name='public_ticket_legacy'),
 ]
