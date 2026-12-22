@@ -102,6 +102,10 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASE_URL = env('DATABASE_URL', default=None)
 if DATABASE_URL:
     DATABASES = {'default': env.db_url('DATABASE_URL')}
+    DATABASES['default'].setdefault('CONN_MAX_AGE', 60)
+    DATABASES['default'].setdefault('CONN_HEALTH_CHECKS', True)
+    DATABASES['default'].setdefault('OPTIONS', {})
+    DATABASES['default']['OPTIONS'].setdefault('sslmode', 'require')
 else:
     DATABASES = {
         'default': {

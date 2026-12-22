@@ -19,10 +19,21 @@ from django.urls import path, include
 from django.shortcuts import redirect
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
+from django.db import connection
 from tickets.views import public_ticket
 
 def root(request):
     return redirect('dashboard' if request.user.is_authenticated else 'login')
+
+def health(request):
+    result = {'django': 'ok', 'database': 'not_configured'}
+    try:
+        connection.ensure_connection()
+        result['database'] = 'ok'
+    except Exception:
+        result['database'] = 'error'
+    return JsonResponse(result)
 
 
 urlpatterns = [
@@ -35,6 +46,7 @@ urlpatterns = [
     path('tickets/', include('tickets.urls')),
     path('checkin/', include('checkin.urls')),
     path('reports/', include('reports.urls')),
+    path('health/', health, name='health'),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
